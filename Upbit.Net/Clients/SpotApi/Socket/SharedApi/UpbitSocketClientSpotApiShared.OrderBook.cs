@@ -15,7 +15,7 @@ namespace Upbit.Net.Clients.SpotApi
     {
         #region Subscribe Order Book
 
-        public SubscribeOrderBookOptions SubscribeOrderBookOptions { get; } = new SubscribeOrderBookOptions(_exchange, false, new[] { 1, 5, 15, 30 })
+        public SubscribeOrderBookOptions SubscribeOrderBookOptions { get; } = new SubscribeOrderBookOptions(_exchange, false, new[] { 1, 5, 15, 30 }, false)
         {
             SupportsMultipleSymbols = true
         };
@@ -26,7 +26,7 @@ namespace Upbit.Net.Clients.SpotApi
                 return WebSocketResult.Fail<UpdateSubscription>(Exchange, validationError);
 
             var symbols = request.Symbols?.Length > 0 ? request.Symbols.Select(x => x.GetSymbol(FormatSymbol)).ToArray() : [request.Symbol!.GetSymbol(FormatSymbol)];
-            var result = await _api.SubscribeToOrderBookUpdatesAsync(symbols, request.Limit ?? 15, update =>
+            var result = await _api.SubscribeToOrderBookUpdatesAsync(symbols, request.Limit ?? 30, update =>
             {
                 var bids = update.Data.Entries.Select(x => new UpbitOrderBookItem { Price = x.BidPrice, Quantity = x.BidQuantity }).ToArray();
                 var asks = update.Data.Entries.Select(x => new UpbitOrderBookItem { Price = x.AskPrice, Quantity = x.AskQuantity }).ToArray();
