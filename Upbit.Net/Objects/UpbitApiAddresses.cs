@@ -37,8 +37,8 @@ namespace Upbit.Net.Objects
         /// </summary>
         public static UpbitApiAddresses Indonesia = new UpbitApiAddresses
         {
-            RestClientAddress = "https://id-api.upbit.com/",
-            SocketClientAddress = "wss://id-api.upbit.com/"
+            RestClientAddress = "https://api.upbit.co.id/",
+            SocketClientAddress = "wss://api.upbit.co.id/"
         };
 
         /// <summary>
