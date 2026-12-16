@@ -33,7 +33,7 @@ namespace Upbit.Net.Clients.SpotApi
     internal partial class UpbitSocketClientSpotApi : SocketApiClient<UpbitEnvironment>, IUpbitSocketClientSpotApi
     {
         #region fields
-        private readonly UpbitSocketClientSpotSharedApi _sharedApi;
+        private readonly Lazy<UpbitSocketClientSpotSharedApi> _sharedApi;
         private readonly TimeSpan _waitForErrorTimeout;
 
         protected override ErrorMapping ErrorMapping => UpbitErrors.Errors;
@@ -48,7 +48,7 @@ namespace Upbit.Net.Clients.SpotApi
             base(loggerFactory, UpbitExchange.ExchangeName, options.Environment.SocketClientAddress!, options, options.SpotOptions)
         {
             _waitForErrorTimeout = options.SubscribeMaxWaitForError;
-            _sharedApi = new UpbitSocketClientSpotSharedApi(this);
+            _sharedApi = new(() => new UpbitSocketClientSpotSharedApi(this));
 
             RateLimiter = UpbitExchange.RateLimiter.Socket;
 
@@ -159,9 +159,9 @@ namespace Upbit.Net.Clients.SpotApi
         }
 
         /// <inheritdoc />
-        public IUpbitSocketClientSpotApiShared SharedClient => _sharedApi;
+        public IUpbitSocketClientSpotApiShared SharedClient => _sharedApi.Value;
         /// <inheritdoc />
-        public IUpbitSocketClientSpotSharedApi SharedApi => _sharedApi;
+        public IUpbitSocketClientSpotSharedApi SharedApi => _sharedApi.Value;
 
         /// <inheritdoc />
         public override string FormatSymbol(string baseAsset, string quoteAsset, TradingMode tradingMode, DateTime? deliverDate = null)
