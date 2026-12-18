@@ -33,6 +33,83 @@ dotnet pack Upbit.Net/Upbit.Net.csproj -c Release --no-build
 
 Run the request and socket fixture tests relevant to code changes. `Documentation/AiExampleCompileTests.cs` compiles all standalone AI examples without running them. Live tests are separate: `UpbitRestIntegrationTests` has a `Run` gate and `SharedRestIntegrationTests` uses `ManualRun` or `INTEGRATION=1`. Do not enable live exchange tests as part of documentation validation. Compiling the [complete examples](Examples/Examples.sln) does not execute their exchange calls.
 
+## Implementation conventions
+
+REST and WebSocket clients expose `SpotApi`. Route REST methods to the matching topic (`ExchangeData`) where available.
+
+- Use CRLF line endings.
+- Use `IEnumerable<T>` for collection inputs and arrays (`T[]`) for collection outputs and model properties. Preserve existing public signatures.
+- Use `SharedApi` for new shared capabilities. Preserve `SharedClient` compatibility. Verify capability support, trading modes and parameter rules against each native implementation.
+- Register new wire types in [UpbitSourceGenerationContext](Upbit.Net/Converters/UpbitSourceGenerationContext.cs).
+- Extend [RestRequestTests](Upbit.Net.UnitTests/RestRequestTests.cs) and the matching [endpoint fixtures](Upbit.Net.UnitTests/Endpoints/) when REST behavior changes.
+- Extend [SocketSubscriptionTests](Upbit.Net.UnitTests/SocketSubscriptionTests.cs) and the matching [subscription fixtures](Upbit.Net.UnitTests/Subscriptions/) for stream changes.
+
+## Naming
+
+Use these terms for new public C# names when they describe the same concept. Preserve Upbit's exact field names and values in JSON mappings, requests, and XML documentation.
+
+| Upbit term | Library term |
+| --- | --- |
+| Market or Instrument | Symbol |
+| Currency | Asset |
+| Amount or Size (when Size denotes a quantity) | Quantity |
+| Chain | Network |
+| Execution or Fill | Trade |
+| Commission | Fee |
+
+## Enums
+
+- Use an enum for a bounded set of strings or integers that represent categories or states.
+- Use `string` for open-ended network names in parameters and models. Preserve the exact spelling and casing because supported networks change frequently.
+- Annotate the enum with `[JsonConverter(typeof(EnumConverter<ENUMTYPE>))]`, replacing `ENUMTYPE` with the enum's name.
+- Map each member with `[Map("STRINGORINTVALUE")]`. Quote integer codes too, for example `[Map("1")]`.
+- Write each member's XML summary as `["<c>JSONVALUE</c>"] VALUEDESCRIPTION`. Use the exact mapped value, including casing.
+
+## Models
+
+- Use `int` or `long` for whole numbers. Choose the type that covers the field's maximum range.
+- Use `DateTime` for timestamps, including those encoded as integers.
+- Use `decimal` for any numeric field that can have a fractional part, even when the API sends it as a JSON string.
+- Use nullable annotations (`?`) for response properties that may be null, omitted, or empty. A count can usually be non-nullable because zero is a valid count. Use `decimal?` for `LastTradePrice` when no trade price is available, since zero would represent an actual price.
+- Use `ArrayConverter<T>` when a JSON array represents a single C# object. Map each position with `[ArrayProperty(index)]`.
+- Write each property's XML summary as `["<c>JSONVALUE</c>"] VALUEDESCRIPTION`, using the JSON field name for `JSONVALUE`.
+
+## Endpoints
+
+Keep API-wide serialization defaults in [UpbitExchange](Upbit.Net/UpbitExchange.cs). Build parameters with `new Parameters(UpbitExchange._parameterSerializationSettings)`. The default decimal format is a string.
+
+Pass typed values directly to `parameters.Add`. Override serialization when adding a field only if its wire format differs from the applicable defaults.
+
+Make optional API parameters nullable and default them to `null`. End every endpoint signature with `CancellationToken ct = default` and forward `ct` to the underlying call.
+
+Keep parameters in this order, skipping groups that do not apply.
+
+1. Symbol type or product category
+2. Symbol
+3. ID filters
+4. Other value filters
+5. Timestamp filters
+6. Limit, offset, and other pagination filters
+7. Cancellation token
+
+Use `/// <inheritdoc />` on the concrete method. Document the REST interface method with the following template. Include one `<param>` per parameter in signature order, using the C# parameter name in `name` and the exact API field name in `<c>`.
+
+```csharp
+/// <summary>
+/// ENDPOINT DESCRIPTION
+/// <para>
+/// Docs:<br />
+/// <a href="ENDPOINTDOCUMENTATIONURL" /><br />
+/// Endpoint:<br />
+/// ENDPOINTMETHOD ENDPOINTPATH<br />
+/// </para>
+/// </summary>
+/// <param name="type">["<c>JSONFIELDNAME</c>"] PARAMETERDESCRIPTION</param>
+/// <param name="ct">Cancellation token</param>
+```
+
+For WebSocket subscriptions, document the native stream pattern in the endpoint block. Document callback parameters, cancellation and the returned subscription for streams.
+
 ## Documentation ownership
 
 Maintain consumer routing in `.claude/skills/upbit-net/references/api-surfaces.md`, examples in `references/usage.md`, and distinct operational considerations in `references/safety.md`. Keep the skill entry point concise; `CLAUDE.md` imports this file and `llms.txt` is a link index.

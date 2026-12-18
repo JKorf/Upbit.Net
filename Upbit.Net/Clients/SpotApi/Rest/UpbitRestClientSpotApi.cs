@@ -24,7 +24,7 @@ namespace Upbit.Net.Clients.SpotApi
     internal partial class UpbitRestClientSpotApi : RestApiClient<UpbitEnvironment>, IUpbitRestClientSpotApi
     {
         #region fields 
-        private readonly UpbitRestClientSpotSharedApi _sharedApi;
+        private readonly Lazy<UpbitRestClientSpotSharedApi> _sharedApi;
 
         protected override ErrorMapping ErrorMapping => UpbitErrors.Errors;
         protected override IRestMessageHandler MessageHandler { get; } = new UpbitRestMessageHandler(UpbitErrors.Errors);
@@ -50,7 +50,7 @@ namespace Upbit.Net.Clients.SpotApi
 
             ExchangeData = new UpbitRestClientSpotApiExchangeData(_logger, this);
 
-            _sharedApi = new UpbitRestClientSpotSharedApi(this);
+            _sharedApi = new(() => new UpbitRestClientSpotSharedApi(this));
         }
         #endregion
 
@@ -72,9 +72,9 @@ namespace Upbit.Net.Clients.SpotApi
             => UpbitExchange.FormatSymbol(baseAsset, quoteAsset, tradingMode, deliverDate);
 
         /// <inheritdoc />
-        public IUpbitRestClientSpotApiShared SharedClient => _sharedApi;
+        public IUpbitRestClientSpotApiShared SharedClient => _sharedApi.Value;
         /// <inheritdoc />
-        public IUpbitRestClientSpotSharedApi SharedApi => _sharedApi;
+        public IUpbitRestClientSpotSharedApi SharedApi => _sharedApi.Value;
 
     }
 }
