@@ -35,10 +35,6 @@ namespace Upbit.Net.Objects
         /// <summary>
         /// The default addresses to connect to the Upbit Indonesia API
         /// </summary>
-        /// <remarks>
-        /// Upbit Indonesia moved its API from id-api.upbit.com to api.upbit.co.id on 25 November 2026:
-        /// https://global-docs.upbit.com/changelog/id-api-domain-migration
-        /// </remarks>
         public static UpbitApiAddresses Indonesia = new UpbitApiAddresses
         {
             RestClientAddress = "https://api.upbit.co.id/",
