@@ -41,7 +41,7 @@ namespace Upbit.Net.Clients
         {
             Initialize(options.Value);
             
-            SpotApi = AddApiClient(new UpbitSocketClientSpotApi(loggerFactory, options.Value));
+            SpotApi = AddApiClient(new UpbitSocketClientSpotApi(this, loggerFactory, options.Value));
         }
         #endregion
 

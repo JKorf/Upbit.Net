@@ -2,6 +2,7 @@ using CryptoExchange.Net.Authentication;
 using CryptoExchange.Net.Objects;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,9 +39,15 @@ namespace Upbit.Net.Clients.SpotApi
         #endregion
 
         #region constructor/destructor
-        internal UpbitRestClientSpotApi(ILoggerFactory? loggerFactory, HttpClient? httpClient, UpbitRestOptions options)
+        internal UpbitRestClientSpotApi(UpbitRestClient baseClient, ILoggerFactory? loggerFactory, HttpClient? httpClient, UpbitRestOptions options)
             : base(loggerFactory, UpbitExchange.ExchangeName, httpClient, options.Environment.RestClientAddress, options, options.SpotOptions)
         {
+            // The Upbit Indonesia CloudFront edge rejects requests without a User-Agent with an HTML 403 page.
+            StandardRequestHeaders = new Dictionary<string, string>
+            {
+                { "User-Agent", "CryptoExchange.Net/" + baseClient.CryptoExchangeLibVersion }
+            };
+
             ExchangeData = new UpbitRestClientSpotApiExchangeData(_logger, this);
 
             _sharedApi = new(() => new UpbitRestClientSpotSharedApi(this));

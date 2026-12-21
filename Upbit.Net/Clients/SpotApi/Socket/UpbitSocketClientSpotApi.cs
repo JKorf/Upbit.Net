@@ -35,6 +35,7 @@ namespace Upbit.Net.Clients.SpotApi
         #region fields
         private readonly Lazy<UpbitSocketClientSpotSharedApi> _sharedApi;
         private readonly TimeSpan _waitForErrorTimeout;
+        private readonly string _userAgent;
 
         protected override ErrorMapping ErrorMapping => UpbitErrors.Errors;
         #endregion
@@ -44,9 +45,10 @@ namespace Upbit.Net.Clients.SpotApi
         /// <summary>
         /// ctor
         /// </summary>
-        internal UpbitSocketClientSpotApi(ILoggerFactory? loggerFactory, UpbitSocketOptions options) :
+        internal UpbitSocketClientSpotApi(UpbitSocketClient baseClient, ILoggerFactory? loggerFactory, UpbitSocketOptions options) :
             base(loggerFactory, UpbitExchange.ExchangeName, options.Environment.SocketClientAddress!, options, options.SpotOptions)
         {
+            _userAgent = "CryptoExchange.Net/" + baseClient.CryptoExchangeLibVersion;
             _waitForErrorTimeout = options.SubscribeMaxWaitForError;
             _sharedApi = new(() => new UpbitSocketClientSpotSharedApi(this));
 
@@ -58,6 +60,15 @@ namespace Upbit.Net.Clients.SpotApi
 
         /// <inheritdoc />
         protected override IMessageSerializer CreateSerializer() => new SystemTextJsonMessageSerializer(UpbitExchange._serializerContext);
+
+        /// <inheritdoc />
+        protected override WebSocketParameters GetWebSocketParameters(string address)
+        {
+            // The Upbit Indonesia CloudFront edge can reject handshakes without a User-Agent with HTTP 403.
+            var parameters = base.GetWebSocketParameters(address);
+            parameters.Headers["User-Agent"] = _userAgent;
+            return parameters;
+        }
 
         public override ISocketMessageHandler CreateMessageConverter(WebSocketMessageType messageType) => new UpbitSocketMessageHandler();
 

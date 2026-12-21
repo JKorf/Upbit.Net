@@ -43,7 +43,7 @@ namespace Upbit.Net.Clients
         {
             Initialize(options.Value);
                         
-            SpotApi = AddApiClient(new UpbitRestClientSpotApi(loggerFactory, httpClient, options.Value));
+            SpotApi = AddApiClient(new UpbitRestClientSpotApi(this, loggerFactory, httpClient, options.Value));
         }
 
         #endregion
